@@ -88,6 +88,24 @@ public final class EventLoop {
         while (running) {
             try {
                 selector.select(Constants.Server.SELECTOR_TIMEOUT_MS);
+
+                long now = System.currentTimeMillis();
+                Iterator<SelectionKey> allKeys = selector.keys().iterator();
+                while (allKeys.hasNext()) {
+                    SelectionKey idleKey = allKeys.next();
+                    if (idleKey.isValid() && idleKey.attachment() instanceof Connection) {
+                        Connection idleConnection = (Connection) idleKey.attachment();
+                        if (idleConnection.isIdle(now)) {
+                            try {
+                                closeClient(idleKey, (SocketChannel) idleKey.channel());
+                            } catch (IOException closeError) {
+                                LoggingManger.warning(
+                                        "Cannot close idle client channel: " + closeError.getMessage(), closeError);
+                            }
+                        }
+                    }
+                }
+
                 Iterator<SelectionKey> iterator = selector.selectedKeys().iterator();
 
                 while (iterator.hasNext()) {

@@ -97,14 +97,12 @@ class ConfigLoaderValidationTest {
     }
 
     @Test
-    void acceptsDifferentAddressesWithSamePortAndDifferentDefaults() throws IOException {
+    void rejectsDifferentAddressesWithSamePort() throws IOException {
         String json = server("\"bindAddress\":\"127.0.0.1\",\"ports\":[8080],\"default\":true")
                 + "," + server("\"bindAddress\":\"0.0.0.0\",\"ports\":[8080],\"default\":true");
 
-        List<ServerConfig> servers = load(json);
-
-        assertEquals("127.0.0.1", servers.get(0).bindAddress);
-        assertEquals("0.0.0.0", servers.get(1).bindAddress);
+        IllegalArgumentException ex = loadFails(json);
+        assertTrue(ex.getMessage().contains("different bind addresses"), ex.getMessage());
     }
 
     @Test

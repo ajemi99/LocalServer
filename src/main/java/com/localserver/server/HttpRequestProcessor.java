@@ -147,7 +147,8 @@ public class HttpRequestProcessor {
 
             LoggingManger.fine(httpRequest.method + " " + httpRequest.path);
 
-            httpResponse = Router.route(httpRequest, connection.localPort, servers);
+            httpRequest.clientChannel = client;
+            httpResponse = Router.route(httpRequest, connection.localPort, servers, client);
 
             // Add session cookie if new session was created
             if (httpRequest.session != null && httpRequest.session.isNew()) {

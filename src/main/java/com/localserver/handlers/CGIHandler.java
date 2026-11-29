@@ -11,6 +11,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.nio.channels.SocketChannel;
 import java.util.Map;
 
 /**
@@ -24,7 +25,8 @@ public final class CGIHandler {
     private CGIHandler() {
     }
 
-    public static HttpResponse execute(HttpRequest request, Path scriptPath, String interpreter, ServerConfig server) {
+    public static HttpResponse execute(HttpRequest request, Path scriptPath, String interpreter, ServerConfig server,
+                                      String scriptUrlPath, String routePath, SocketChannel clientChannel) {
         try {
             ProcessBuilder pb = new ProcessBuilder(interpreter, scriptPath.toAbsolutePath().toString());
             pb.directory(server.baseDir.toFile());
@@ -34,6 +36,40 @@ public final class CGIHandler {
             env.put(Constants.Cgi.ENV_REQUEST_METHOD, request.method);
             env.put(Constants.Cgi.ENV_SERVER_PROTOCOL, request.version);
             env.put(Constants.Cgi.ENV_REDIRECT_STATUS, Constants.Cgi.REDIRECT_STATUS_VALUE); // Required by some PHP/Python scripts
+
+            env.put("SCRIPT_NAME", scriptUrlPath);
+            env.put("GATEWAY_INTERFACE", "CGI/1.1");
+            env.put("SERVER_SOFTWARE", "LocalServer");
+
+            String hostHeader = request.headers.getOrDefault(Constants.Http.HEADER_HOST, "");
+            String serverName = "localhost";
+            String serverPort = server.ports.isEmpty() ? "80" : String.valueOf(server.ports.get(0));
+            if (!hostHeader.isEmpty()) {
+                String[] parts = hostHeader.split(":", 2);
+                serverName = parts[0].trim();
+                if (parts.length > 1) {
+                    serverPort = parts[1].trim();
+                }
+            }
+            env.put("SERVER_NAME", serverName);
+            env.put("SERVER_PORT", serverPort);
+
+            String pathInfo = computePathInfo(request.path, scriptUrlPath);
+            env.put("PATH_INFO", pathInfo);
+            Path pathTranslated = server.baseDir.resolve(pathInfo.replaceFirst("^/", "")).normalize();
+            env.put("PATH_TRANSLATED", pathTranslated.toAbsolutePath().toString());
+
+            if (clientChannel != null) {
+                try {
+                    java.net.SocketAddress remote = clientChannel.getRemoteAddress();
+                    if (remote instanceof java.net.InetSocketAddress) {
+                        java.net.InetSocketAddress isa = (java.net.InetSocketAddress) remote;
+                        env.put("REMOTE_ADDR", isa.getAddress().getHostAddress());
+                        env.put("REMOTE_PORT", String.valueOf(isa.getPort()));
+                    }
+                } catch (Exception ignored) {
+                }
+            }
 
             int q = request.path.indexOf('?');
             if (q != -1) {
@@ -113,5 +149,21 @@ public final class CGIHandler {
             LoggingManger.severe("CGI execution failed for " + scriptPath, e);
             return ErrorPages.get(500);
         }
+    }
+
+    public static String computePathInfo(String requestPath, String scriptUrlPath) {
+        if (requestPath == null || scriptUrlPath == null) {
+            return "";
+        }
+        String path = requestPath;
+        int q = path.indexOf('?');
+        if (q != -1) {
+            path = path.substring(0, q);
+        }
+        if (path.startsWith(scriptUrlPath)) {
+            String rest = path.substring(scriptUrlPath.length());
+            return rest.isEmpty() ? "" : rest;
+        }
+        return "";
     }
 }

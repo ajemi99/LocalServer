@@ -27,6 +27,7 @@ public final class StaticFileHandler {
     }
 
     public static HttpResponse handle(HttpRequest request, String path, String rawPath,
+                                       java.nio.channels.SocketChannel clientChannel,
                                       String relative, RouteConfig route, ServerConfig server)
             throws IOException {
 
@@ -63,9 +64,10 @@ public final class StaticFileHandler {
                     int dot = fileName.lastIndexOf('.');
                     if (dot != -1) {
                         String ext = fileName.substring(dot);
+                        String scriptUrlPath = rawPath.endsWith("/") ? rawPath + route.index : rawPath + "/" + route.index;
                         if (route.cgi != null && route.cgi.containsKey(ext)) {
                             String interpreter = route.cgi.get(ext);
-                            return CGIHandler.execute(request, indexFile, interpreter, server);
+                            return CGIHandler.execute(request, indexFile, interpreter, server, scriptUrlPath, route.path, clientChannel);
                         }
                     }
                     return serveFile(indexFile, server);
@@ -85,9 +87,10 @@ public final class StaticFileHandler {
             int dot = fileName.lastIndexOf('.');
             if (dot != -1) {
                 String ext = fileName.substring(dot);
+                String scriptUrlPath = rawPath;
                 if (route.cgi != null && route.cgi.containsKey(ext)) {
                     String interpreter = route.cgi.get(ext);
-                    return CGIHandler.execute(request, target, interpreter, server);
+                    return CGIHandler.execute(request, target, interpreter, server, scriptUrlPath, route.path, clientChannel);
                 }
             }
             return serveFile(target, server);

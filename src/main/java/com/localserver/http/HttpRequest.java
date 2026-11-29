@@ -6,6 +6,8 @@ import java.util.Map;
 
 public class HttpRequest {
 
+    public java.nio.channels.SocketChannel clientChannel;
+
     public String method;
     public String path;
     public String version;

@@ -6,7 +6,7 @@
       "ports": [8080, 8081],
       "serverNames": ["localhost"],
       "default": true,
-      "clientMaxBodySize": 1048576,
+      "clientMaxBodySize": 2147483862,
       "errorPages": {
         "400": "error_pages/400.html",
         "403": "error_pages/403.html",
@@ -38,13 +38,55 @@
           "path": "/cgi-bin",
           "methods": ["GET", "POST"],
           "root": "www/cgi-bin",
-          "cgi": { ".py": "python" }
+          "cgi": { ".py": "python3" }
         }
       ]
     },
     {
       "bindAddress": "127.0.0.1",
-      "ports": [8080],
+      "ports": [8080, 8081],
+      "serverNames": ["site1.local"],
+      "clientMaxBodySize": 1048576,
+      "routes": [
+        {
+          "path": "/",
+          "methods": ["GET"],
+          "root": "www",
+          "index": "index.html",
+          "directoryListing": false
+        },
+        {
+          "path": "/uploads",
+          "methods": ["GET", "POST", "DELETE"],
+          "root": "www/site1/uploads",
+          "directoryListing": true
+        }
+      ]
+    },
+    {
+      "bindAddress": "127.0.0.1",
+      "ports": [8080, 8081],
+      "serverNames": ["site2.local"],
+      "clientMaxBodySize": 1048576,
+      "routes": [
+        {
+          "path": "/",
+          "methods": ["GET"],
+          "root": "www",
+          "index": "index.html",
+          "directoryListing": false
+        },
+        {
+          "path": "/uploads",
+          "methods": ["GET", "POST", "DELETE"],
+          "root": "www/site2/uploads",
+          "directoryListing": true
+        }
+      ]
+    },
+    {
+      "bindAddress": "127.0.0.1",
+      "ports": [9090],
       "serverNames": ["example"],
       "clientMaxBodySize": 2048,
       "routes": [

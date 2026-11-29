@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.channels.SocketChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -29,7 +30,7 @@ class RouterTest {
         Files.writeString(web.resolve("index.html"), "hello index");
 
         ServerConfig server = serverWithRoot(web);
-        HttpResponse response = Router.route(request("GET", "/"), 8080, List.of(server));
+        HttpResponse response = Router.route(request("GET", "/"), 8080, List.of(server), (SocketChannel) null);
 
         assertEquals("200 OK", response.status);
         assertEquals("hello index", new String(response.body, StandardCharsets.UTF_8));
@@ -41,7 +42,7 @@ class RouterTest {
         Files.writeString(web.resolve("index.html"), "hello");
 
         ServerConfig server = serverWithRoot(web);
-        HttpResponse response = Router.route(request("POST", "/"), 8080, List.of(server));
+        HttpResponse response = Router.route(request("POST", "/"), 8080, List.of(server), (SocketChannel) null);
 
         assertEquals("405 Method Not Allowed", response.status);
         assertEquals("Allow: GET\r\n", response.extraHeaders);
@@ -59,7 +60,7 @@ class RouterTest {
         route.redirect = new RedirectConfig("/", 301);
         server.routes.add(route);
 
-        HttpResponse response = Router.route(request("GET", "/old"), 8080, List.of(server));
+        HttpResponse response = Router.route(request("GET", "/old"), 8080, List.of(server), (SocketChannel) null);
 
         assertEquals("301 Moved Permanently", response.status);
         assertEquals("Location: /\r\n", response.extraHeaders);
@@ -72,7 +73,7 @@ class RouterTest {
         Files.writeString(tempDir.resolve("secret.txt"), "secret");
 
         ServerConfig server = serverWithRoot(web);
-        HttpResponse response = Router.route(request("GET", "/../secret.txt"), 8080, List.of(server));
+        HttpResponse response = Router.route(request("GET", "/../secret.txt"), 8080, List.of(server), (SocketChannel) null);
 
         assertEquals("403 Forbidden", response.status);
     }

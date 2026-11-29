@@ -57,30 +57,20 @@ public final class Server {
 
         // create an epoll
         selector = Selector.open();
-        // One ServerSocketChannel per port
-        for (Endpoint epoint : endpointsMap.keySet()) {
-            ServerSocketChannel server = null;
-            try {
-                server = ServerSocketChannel.open();
+        // One ServerSocketChannel per port; fail fast if any port cannot bind
+        try {
+            for (Endpoint epoint : endpointsMap.keySet()) {
+                ServerSocketChannel server = ServerSocketChannel.open();
                 server.setOption(StandardSocketOptions.SO_REUSEADDR, true);
                 server.bind(new InetSocketAddress(epoint.address(), epoint.port()));
                 server.configureBlocking(false);
                 server.register(selector, SelectionKey.OP_ACCEPT, endpointsMap.get(epoint));
                 listeningChannels.add(server);
                 LoggingManger.info("Listening on " + epoint.address() + ":" + epoint.port());
-            } catch (IOException ex) {
-                LoggingManger.severe("Cannot bind port " + epoint.port() + ": " + ex.getMessage(), ex);
-                if (server != null) {
-                    try {
-                        server.close();
-                    } catch (IOException closeError) {
-                        LoggingManger.severe(
-                                "Cannot close " + epoint.address() + ":" + epoint.port() + ": "
-                                        + closeError.getMessage(),
-                                closeError);
-                    }
-                }
             }
+        } catch (IOException ex) {
+            closeAll();
+            throw ex;
         }
 
         if (selector.keys().isEmpty()) {

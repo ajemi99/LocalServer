@@ -451,10 +451,19 @@ public class ConfigLoader {
      */
     private static void checkEndpoints(List<ServerConfig> servers) {
         Map<Endpoint, List<ServerConfig>> byEndpoint = new LinkedHashMap<>();
+        Map<Integer, Set<String>> addressesByPort = new HashMap<>();
         for (ServerConfig s : servers) {
             for (int port : s.ports) {
                 Endpoint endpoint = new Endpoint(s.bindAddress, port);
                 byEndpoint.computeIfAbsent(endpoint, key -> new ArrayList<>()).add(s);
+                addressesByPort.computeIfAbsent(port, key -> new HashSet<>()).add(s.bindAddress);
+            }
+        }
+
+        for (Map.Entry<Integer, Set<String>> e : addressesByPort.entrySet()) {
+            if (e.getValue().size() > 1) {
+                throw new IllegalArgumentException(
+                        "port " + e.getKey() + " is bound to different bind addresses");
             }
         }
 
@@ -483,6 +492,8 @@ public class ConfigLoader {
                         where + " has multiple virtual servers and requires exactly one default server");
             }
         }
+
+
     }
 
     // ---------- read helpers ----------

@@ -23,7 +23,7 @@ import java.util.List;
  */
 public class Router {
 
-    public static HttpResponse route(HttpRequest request, int port, List<ServerConfig> servers) {
+    public static HttpResponse route(HttpRequest request, int port, List<ServerConfig> servers, java.nio.channels.SocketChannel clientChannel) {
 
         // 1. Which configured server answers?
         ServerConfig server = selectServer(request, port, servers);
@@ -71,7 +71,7 @@ public class Router {
         String relative = Route.relative(path, route.path);
         try {
             if (request.method.equals(Constants.Http.METHOD_GET)) {
-                return StaticFileHandler.handle(request, path, rawPath, relative, route, server);
+                return StaticFileHandler.handle(request, path, rawPath, clientChannel, relative, route, server);
             } else if (request.method.equals(Constants.Http.METHOD_POST)) {
                 return UploadHandler.handlePost(request, path, relative, route, server);
             } else if (request.method.equals(Constants.Http.METHOD_DELETE)) {

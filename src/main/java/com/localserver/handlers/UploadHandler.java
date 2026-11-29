@@ -52,7 +52,8 @@ public final class UploadHandler {
                 String ext = fileName.substring(dot);
                 if (route.cgi != null && route.cgi.containsKey(ext)) {
                     String interpreter = route.cgi.get(ext);
-                    return CGIHandler.execute(request, target, interpreter, server);
+                    String scriptUrlPath = path;
+                    return CGIHandler.execute(request, target, interpreter, server, scriptUrlPath, route.path, request.clientChannel);
                 }
             }
         }

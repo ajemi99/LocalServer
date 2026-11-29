@@ -1,19 +1,347 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 
 <head>
   <meta charset="UTF-8">
-  <title>LocalServer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Upload Manager</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-hover: #273449;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --danger: #f87171;
+      --danger-hover: #ef4444;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --success: #4ade80;
+      --border: #334155;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 2.5rem 1rem;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 720px;
+    }
+
+    h1 {
+      margin: 0 0 1.5rem;
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .upload-row {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    input[type="file"] {
+      flex: 1 1 220px;
+      padding: 0.65rem 0.75rem;
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    input[type="file"]::file-selector-button {
+      background: var(--panel-hover);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.45rem 0.75rem;
+      margin-right: 0.75rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    input[type="file"]::file-selector-button:hover {
+      background: var(--accent);
+      color: #06283d;
+      border-color: var(--accent);
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1.1rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: background 0.15s ease, transform 0.05s ease;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    #uploadBtn {
+      background: var(--accent);
+      color: #06283d;
+    }
+
+    #uploadBtn:hover {
+      background: var(--accent-hover);
+    }
+
+    #uploadBtn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #status {
+      margin-top: 1rem;
+      min-height: 1.4rem;
+      font-size: 0.9rem;
+      padding: 0.6rem 0.85rem;
+      border-radius: 8px;
+      display: none;
+    }
+
+    #status.show {
+      display: block;
+    }
+
+    #status.success {
+      background: rgba(74, 222, 128, 0.12);
+      color: var(--success);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+    }
+
+    #status.error {
+      background: rgba(248, 113, 113, 0.12);
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+    }
+
+    #files {
+      margin-top: 1.5rem;
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    #files li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.7rem 0.9rem;
+      transition: background 0.15s ease;
+    }
+
+    #files li:hover {
+      background: var(--panel-hover);
+    }
+
+    #files .name {
+      font-size: 0.9rem;
+      word-break: break-all;
+      color: var(--text);
+    }
+
+    .delete-btn {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.75rem;
+      font-size: 0.8rem;
+      flex-shrink: 0;
+    }
+
+    .delete-btn:hover {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 1rem;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+  </style>
 </head>
 
-<body style="font-family:sans-serif">
-  <h1>Bienvenue sur LocalServer</h1>
-  <p>Ce fichier est servi depuis <code>www/index.html</code>.</p>
-  <ul>
-    <li><a href="/uploads">/uploads</a> (listing de dossier)</li>
-    <li><a href="/old">/old</a> (redirection vers /)</li>
-    <li><a href="/not_found">/not_found</a> (page 404 personnalisée)</li>
-  </ul>
+<body>
+  <div class="app">
+    <h1>Upload Manager</h1>
+
+    <div class="card">
+      <div class="upload-row">
+        <input type="file" id="fileInput">
+        <button id="uploadBtn" type="button">Upload</button>
+      </div>
+      <div id="status"></div>
+    </div>
+
+    <ul id="files"></ul>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const filesList = document.getElementById('files');
+    const statusEl = document.getElementById('status');
+
+    function showStatus(message, type) {
+      statusEl.textContent = message;
+      statusEl.className = 'show ' + type;
+    }
+
+    function clearStatus() {
+      statusEl.textContent = '';
+      statusEl.className = '';
+    }
+
+    async function upload() {
+      const file = fileInput.files[0];
+      if (!file) {
+        showStatus('Please select a file first.', 'error');
+        return;
+      }
+
+      uploadBtn.disabled = true;
+      clearStatus();
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      try {
+        const res = await fetch('/uploads', {
+          method: 'POST',
+          body: formData
+        });
+        if (!res.ok) {
+          throw new Error('Upload failed (' + res.status + ')');
+        }
+        showStatus('Uploaded "' + file.name + '" successfully.', 'success');
+        fileInput.value = '';
+        await loadList();
+      } catch (err) {
+        showStatus('Upload error: ' + err.message, 'error');
+      } finally {
+        uploadBtn.disabled = false;
+      }
+    }
+
+    async function loadList() {
+      try {
+        const res = await fetch('/uploads');
+        if (!res.ok) {
+          throw new Error('Failed to load list (' + res.status + ')');
+        }
+        const html = await res.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const names = [];
+
+        doc.querySelectorAll('a').forEach(a => {
+          const href = a.getAttribute('href');
+          if (!href) return;
+          if (href.endsWith('/')) return;
+          if (href === '../' || href === '..') return;
+          names.push(href.replace(/^\/?/, ''));
+        });
+
+        renderList(names);
+      } catch (err) {
+        filesList.innerHTML = '';
+        const li = document.createElement('li');
+        li.className = 'empty';
+        li.textContent = 'Could not load files: ' + err.message;
+        filesList.appendChild(li);
+      }
+    }
+
+    function renderList(names) {
+      filesList.innerHTML = '';
+
+      if (names.length === 0) {
+        const li = document.createElement('li');
+        li.className = 'empty';
+        li.textContent = 'No files yet.';
+        filesList.appendChild(li);
+        return;
+      }
+
+      names.forEach(name => {
+        const li = document.createElement('li');
+
+        const span = document.createElement('span');
+        span.className = 'name';
+        span.textContent = name;
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'delete-btn';
+        del.textContent = 'Delete';
+        del.addEventListener('click', () => deleteFile(name));
+
+        li.appendChild(span);
+        li.appendChild(del);
+        filesList.appendChild(li);
+      });
+    }
+
+    async function deleteFile(name) {
+      clearStatus();
+      try {
+        const res = await fetch('/uploads/' + encodeURIComponent(name), {
+          method: 'DELETE'
+        });
+        if (!res.ok) {
+          throw new Error('Delete failed (' + res.status + ')');
+        }
+        showStatus('Deleted "' + name + '".', 'success');
+        await loadList();
+      } catch (err) {
+        showStatus('Delete error: ' + err.message, 'error');
+      }
+    }
+
+    uploadBtn.addEventListener('click', upload);
+    loadList();
+  </script>
 </body>
 
 </html>

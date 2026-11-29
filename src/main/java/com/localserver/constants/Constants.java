@@ -132,6 +132,7 @@ public final class Constants {
 
         public static final int MAX_HEADER_SIZE = 16 * 1024;
         public static final int SELECTOR_TIMEOUT_MS = 10 * 1000;
+        public static final int IDLE_TIMEOUT_MS = 60 * 1000; // 60 seconds default idle timeout
 
         private Server() {
         }

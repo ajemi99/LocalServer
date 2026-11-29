@@ -39,6 +39,8 @@ public class Connection {
     // body is not read)
     boolean closeAfterWrite = false;
 
+    long lastActivity = System.currentTimeMillis();
+
     // Appends received bytes to the buffer (which grows if needed)
     void append(ByteBuffer src) {
         int n = src.remaining();
@@ -61,13 +63,23 @@ public class Connection {
         decoder = null;
     }
 
+    void touch() {
+        lastActivity = System.currentTimeMillis();
+    }
+
+    boolean isIdle(long now) {
+        return now - lastActivity > Constants.Server.IDLE_TIMEOUT_MS;
+    }
+
     public void appendRequestBytes() {
+        touch();
         requestBuffer.flip();
         append(requestBuffer);
         requestBuffer.clear();
     }
 
     public void prepareResponse(byte[] response) {
+        touch();
         this.responseBuffer = ByteBuffer.wrap(response);
         this.closeAfterWrite = true;
     }
