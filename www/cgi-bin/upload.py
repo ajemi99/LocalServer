@@ -1,7 +1,8 @@
 import sys
 import os
-from email.parser import BytesFeedParser
-from email.policy import HTTP
+import random
+import struct
+import zlib
 
 # Forcer l'encodage de sortie UTF-8 sous Windows
 sys.stdout.reconfigure(encoding='utf-8')
@@ -13,42 +14,41 @@ print("<html><body>")
 print("<h1>Résultat de l'Upload</h1>")
 
 try:
-    content_type = os.environ.get('CONTENT_TYPE', '')
-    content_length = int(os.environ.get('CONTENT_LENGTH', '0'))
+    upload_dir = os.path.abspath(os.path.join("www", "uploads"))
+    os.makedirs(upload_dir, exist_ok=True)
 
-    if not content_type or content_length == 0:
-        print("<p style='color: red;'>Requête invalide ou vide.</p>")
-    else:
-        # Lecture binaire du corps depuis stdin
-        raw_body = sys.stdin.buffer.read(content_length)
+    width = random.randint(100, 400)
+    height = random.randint(100, 400)
 
-        # Reconstitution de la structure multipart
-        header_data = f"Content-Type: {content_type}\r\n\r\n".encode('latin-1')
-        parser = BytesFeedParser(policy=HTTP)
-        parser.feed(header_data + raw_body)
-        msg = parser.close()
+    raw = bytearray()
+    for y in range(height):
+        raw.append(0)
+        for x in range(width):
+            raw.extend((random.randint(0, 255), random.randint(0, 255), random.randint(0, 255)))
 
-        uploaded = False
-        upload_dir = os.path.abspath(os.path.join("www", "uploads"))
-        os.makedirs(upload_dir, exist_ok=True)
+    def chunk(tag, data):
+        crc = zlib.crc32(tag + data) & 0xFFFFFFFF
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
 
-        for part in msg.walk():
-            filename = part.get_filename()
-            if filename:
-                payload = part.get_payload(decode=True)
-                clean_filename = os.path.basename(filename)
-                target_path = os.path.join(upload_dir, clean_filename)
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    idat = zlib.compress(bytes(raw))
+    png = b"\x89PNG\r\n\x1a\n"
+    png += chunk(b"IHDR", ihdr)
+    png += chunk(b"IDAT", idat)
+    png += chunk(b"IEND", b"")
 
-                with open(target_path, "wb") as f:
-                    f.write(payload)
+    clean_filename = "random_%d_%d.png" % (width, height)
+    target_path = os.path.join(upload_dir, clean_filename)
 
-                print(f"<p style='color: green;'>Fichier <strong>{clean_filename}</strong> uploadé avec succès !</p>")
-                print(f"<p>Taille : {len(payload)} octets</p>")
-                print(f"<p>Emplacement : <code>{target_path}</code></p>")
-                uploaded = True
+    with open(target_path, "wb") as f:
+        f.write(png)
 
-        if not uploaded:
-            print("<p style='color: red;'>Aucun fichier trouvé dans la requête.</p>")
+    print(f"<p style='color: green;'>Image aléatoire générée et uploadée avec succès !</p>")
+    print(f"<p>Fichier : <strong>{clean_filename}</strong></p>")
+    print(f"<p>Taille : {len(png)} octets</p>")
+    print(f"<p>Dimensions : {width}x{height}</p>")
+    print(f"<p>Emplacement : <code>{target_path}</code></p>")
+    print(f"<p><img src='/uploads/{clean_filename}' alt='image aléatoire' style='max-width:100%; border:1px solid #ccc;'></p>")
 
 except Exception as e:
     print(f"<p style='color: red;'>Erreur lors du traitement : {e}</p>")

@@ -20,3 +20,6 @@ www/uploads/*
 
 #.env
 .env
+
+#python
+__pycache__
