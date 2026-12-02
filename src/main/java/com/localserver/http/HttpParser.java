@@ -7,13 +7,15 @@ import java.util.TreeMap;
 import com.localserver.constants.Constants;
 
 public class HttpParser {
-    
-    // Cherche la fin des headers (\r\n\r\n) dans les OCTETS. Retourne l'index, ou -1 si pas encore arrivée.
+
+    // Cherche la fin des headers (\r\n\r\n) dans les OCTETS. Retourne l'index, ou
+    // -1 si pas encore arrivée.
     public static int findHeaderEnd(byte[] raw) {
         return findHeaderEnd(raw, raw.length);
     }
 
-    // Pareil, mais on ne regarde que les `len` premiers octets (le reste du tableau est vide)
+    // Pareil, mais on ne regarde que les `len` premiers octets (le reste du tableau
+    // est vide)
     public static int findHeaderEnd(byte[] raw, int len) {
         for (int i = 0; i + 3 < len; i++) {
             if (raw[i] == '\r' && raw[i + 1] == '\n' && raw[i + 2] == '\r' && raw[i + 3] == '\n') {
@@ -31,7 +33,8 @@ public class HttpParser {
             throw new BadRequestException("Headers not complete");
         }
 
-        // Seuls les headers sont du texte. ISO_8859_1 = 1 octet -> 1 caractère, sans jamais rien casser.
+        // Seuls les headers sont du texte. ISO_8859_1 = 1 octet -> 1 caractère, sans
+        // jamais rien casser.
         String rawRequest = new String(raw, 0, headerEnd, Constants.Http.ISO_8859_1) + Constants.Http.CRLF;
 
         HttpRequest request = parse(rawRequest);
@@ -41,21 +44,20 @@ public class HttpParser {
         return request;
     }
 
-    // Parse la partie texte (request line + headers). Le body est rempli par parse(byte[]).
+    // Parse la partie texte (request line + headers). Le body est rempli par
+    // parse(byte[]).
     private static HttpRequest parse(String rawRequest) {
 
         HttpRequest request = new HttpRequest();
 
-        String requestLine =
-                getRequestLine(rawRequest);
-        if(requestLine == null || requestLine.isEmpty()){
-            throw  new BadRequestException("Empty request line");
+        String requestLine = getRequestLine(rawRequest);
+        if (requestLine == null || requestLine.isEmpty()) {
+            throw new BadRequestException("Empty request line");
         }
 
-        String[] parts =
-                requestLine.split(" ");
-        if(parts.length != 3){
-            throw  new BadRequestException("Malformed request line");
+        String[] parts = requestLine.split(" ");
+        if (parts.length != 3) {
+            throw new BadRequestException("Malformed request line");
         }
 
         String method = parts[0];
@@ -95,9 +97,9 @@ public class HttpParser {
 
         return request;
     }
-    
+
     public static String getRequestLine(String rawRequest) {
-        
+
         int endOfLine = rawRequest.indexOf(Constants.Http.CRLF);
 
         if (endOfLine == -1) {
@@ -111,8 +113,7 @@ public class HttpParser {
 
         Map<String, String> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 
-        String[] lines =
-                rawRequest.split(Constants.Http.CRLF);
+        String[] lines = rawRequest.split(Constants.Http.CRLF);
 
         for (int i = 1; i < lines.length; i++) {
 
@@ -122,18 +123,15 @@ public class HttpParser {
                 break;
             }
 
-            int colon =
-                    line.indexOf(":");
+            int colon = line.indexOf(":");
 
             if (colon <= 0) {
                 throw new BadRequestException("Malformed header: " + line);
             }
 
-            String name =
-                    line.substring(0, colon).trim();
+            String name = line.substring(0, colon).trim();
 
-            String value =
-                    line.substring(colon + 1).trim();
+            String value = line.substring(colon + 1).trim();
 
             headers.put(name, value);
         }
@@ -153,14 +151,13 @@ public class HttpParser {
             }
             return n;
         } catch (NumberFormatException e) {
-            throw new BadRequestException("Invalid Content-Length");
+            throw new BadRequestException("Invalid Content-Length value:" + value);
         }
     }
-    
+
     public static boolean isBodyComplete(HttpRequest request) {
 
-        int expected =
-                getContentLength(request);
+        int expected = getContentLength(request);
 
         // On compte des OCTETS (body.length), plus de conversion texte
         return request.body.length >= expected;
