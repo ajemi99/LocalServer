@@ -44,21 +44,21 @@
     },
     {
       "bindAddress": "0.0.0.0",
-      "ports": [8080, 8081],
+      "ports": [9090, 9091],
       "serverNames": ["site1.local"],
       "clientMaxBodySize": 1048576,
       "routes": [
         {
           "path": "/",
           "methods": ["GET"],
-          "root": "www/site1/",
+          "root": "www/",
           "index": "index.html",
           "directoryListing": false
         },
         {
           "path": "/uploads",
           "methods": ["GET", "POST", "DELETE"],
-          "root": "www/site1/uploads",
+          "root": "www/uploads",
           "directoryListing": true
         }
       ]
