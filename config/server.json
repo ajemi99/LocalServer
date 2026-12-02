@@ -43,7 +43,7 @@
       ]
     },
     {
-      "bindAddress": "127.0.0.1",
+      "bindAddress": "0.0.0.0",
       "ports": [8080, 8081],
       "serverNames": ["site1.local"],
       "clientMaxBodySize": 1048576,
@@ -51,7 +51,7 @@
         {
           "path": "/",
           "methods": ["GET"],
-          "root": "www",
+          "root": "www/site1/",
           "index": "index.html",
           "directoryListing": false
         },
@@ -61,36 +61,6 @@
           "root": "www/site1/uploads",
           "directoryListing": true
         }
-      ]
-    },
-    {
-      "bindAddress": "127.0.0.1",
-      "ports": [8080, 8081],
-      "serverNames": ["site2.local"],
-      "clientMaxBodySize": 1048576,
-      "routes": [
-        {
-          "path": "/",
-          "methods": ["GET"],
-          "root": "www",
-          "index": "index.html",
-          "directoryListing": false
-        },
-        {
-          "path": "/uploads",
-          "methods": ["GET", "POST", "DELETE"],
-          "root": "www/site2/uploads",
-          "directoryListing": true
-        }
-      ]
-    },
-    {
-      "bindAddress": "127.0.0.1",
-      "ports": [9090],
-      "serverNames": ["example"],
-      "clientMaxBodySize": 2048,
-      "routes": [
-        { "path": "/","methods": ["GET", "POST"], "root": "www2", "index": "index.html" }
       ]
     }
   ]
